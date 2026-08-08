@@ -1,6 +1,8 @@
 # v1 design decisions
 
-Local MCP for one MySQL database: schema browsing and read-only SQL for AI agents. Same product stance as just-a-nacos-mcp — small surface, hard safety limits, boring layout.
+Local MCP for MySQL: schema browsing and read-only SQL for AI agents. Same product stance as just-a-nacos-mcp — small surface, hard safety limits, boring layout.
+
+> **Superseded in part by [ADR-0002](0002-database-allowlist.md):** process binding is now an Allowlist of Databases (not strictly one), tools include `get_database_scope`, browse tools require an explicit Database, and short env aliases are gone. Read-only rules, statement allowlist, and row-cap behavior below still hold.
 
 ## Read-only forever
 
@@ -8,17 +10,11 @@ Write operations (DML/DDL and friends) are permanently out of scope. An agent in
 
 ## One process, one database
 
-Each MCP process is bound to a single database for its lifetime (`MYSQL_DATABASE`). Needing another database means another MCP config entry, not a runtime switch. That keeps credentials, blast radius, and agent context explicit.
+~~Each MCP process is bound to a single database for its lifetime (`MYSQL_DATABASE`). Needing another database means another MCP config entry, not a runtime switch.~~ **Superseded by ADR-0002** (Allowlist of Databases per process).
 
 ## Tools
 
-Three tools only:
-
-- `list_tables` — schema browsing
-- `describe_table` — schema browsing for one table
-- `mysql_query` — run one read-only query
-
-No extra aggregate helpers until a real need appears.
+~~Three tools only~~ **Superseded by ADR-0002** (`get_database_scope` added; browse tools take an explicit Database).
 
 ## `mysql_query` rules
 
@@ -29,7 +25,7 @@ No extra aggregate helpers until a real need appears.
 
 ## Connection configuration
 
-Canonical env names: `MYSQL_HOST`, `MYSQL_PORT`, `MYSQL_USER`, `MYSQL_PASSWORD`, `MYSQL_DATABASE`. Short aliases `MYSQL_PASS` and `MYSQL_DB` are accepted for drop-in compatibility with older MCP configs; docs and examples use only the long form.
+Canonical env names: `MYSQL_HOST`, `MYSQL_PORT`, `MYSQL_USER`, `MYSQL_PASSWORD`, `MYSQL_DATABASE`. ~~Short aliases `MYSQL_PASS` and `MYSQL_DB`…~~ **Removed in ADR-0002.**
 
 No TLS configuration in v1 — plain TCP only. Optional TLS can be added later via env without changing the tool API.
 

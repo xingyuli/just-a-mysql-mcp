@@ -6,6 +6,7 @@ requires-python = ">=3.12"
 dependencies = [
     "mcp[cli]>=1.0.0,<2",
     "aiomysql>=0.2.0",
+    "sqlglot>=30.15.0",
 ]
 
 [project.scripts]

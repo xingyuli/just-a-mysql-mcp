@@ -5,7 +5,7 @@ import pytest
 from mysql_mcp_server import load_connection_config
 
 
-def test_loads_canonical_env_names():
+def test_loads_single_database_allowlist():
     cfg = load_connection_config(
         {
             "MYSQL_HOST": "db.example",
@@ -19,41 +19,80 @@ def test_loads_canonical_env_names():
     assert cfg.port == 3307
     assert cfg.user == "reader"
     assert cfg.password == "secret"
-    assert cfg.database == "app"
+    assert cfg.allowlist == ("app",)
+    assert cfg.default_database == "app"
 
 
-def test_accepts_short_aliases():
+def test_parses_comma_separated_allowlist_and_default_override():
     cfg = load_connection_config(
         {
             "MYSQL_USER": "reader",
-            "MYSQL_PASS": "secret",
-            "MYSQL_DB": "app",
+            "MYSQL_PASSWORD": "secret",
+            "MYSQL_DATABASE": "app, billing, inventory",
+            "MYSQL_DEFAULT_DATABASE": "billing",
         }
     )
-    assert cfg.password == "secret"
-    assert cfg.database == "app"
-    assert cfg.host == "127.0.0.1"
-    assert cfg.port == 3306
+    assert cfg.allowlist == ("app", "billing", "inventory")
+    assert cfg.default_database == "billing"
 
 
-def test_prefers_long_form_over_aliases():
+def test_default_is_first_allowlist_member_when_unset():
     cfg = load_connection_config(
         {
             "MYSQL_USER": "reader",
-            "MYSQL_PASSWORD": "long",
-            "MYSQL_PASS": "short",
-            "MYSQL_DATABASE": "canonical",
-            "MYSQL_DB": "alias",
+            "MYSQL_PASSWORD": "secret",
+            "MYSQL_DATABASE": "app,billing",
         }
     )
-    assert cfg.password == "long"
-    assert cfg.database == "canonical"
+    assert cfg.default_database == "app"
 
 
-def test_requires_user_and_database():
+def test_rejects_default_outside_allowlist():
+    with pytest.raises(ValueError, match="MYSQL_DEFAULT_DATABASE"):
+        load_connection_config(
+            {
+                "MYSQL_USER": "reader",
+                "MYSQL_PASSWORD": "secret",
+                "MYSQL_DATABASE": "app,billing",
+                "MYSQL_DEFAULT_DATABASE": "other",
+            }
+        )
+
+
+def test_rejects_aliases():
+    with pytest.raises(ValueError, match="MYSQL_PASSWORD"):
+        load_connection_config(
+            {
+                "MYSQL_USER": "reader",
+                "MYSQL_PASS": "secret",
+                "MYSQL_DATABASE": "app",
+            }
+        )
+    with pytest.raises(ValueError, match="MYSQL_DATABASE"):
+        load_connection_config(
+            {
+                "MYSQL_USER": "reader",
+                "MYSQL_PASSWORD": "secret",
+                "MYSQL_DB": "app",
+            }
+        )
+
+
+def test_requires_user_password_and_database():
     with pytest.raises(ValueError, match="MYSQL_USER"):
         load_connection_config({"MYSQL_PASSWORD": "x", "MYSQL_DATABASE": "app"})
     with pytest.raises(ValueError, match="MYSQL_DATABASE"):
         load_connection_config({"MYSQL_USER": "u", "MYSQL_PASSWORD": "x"})
     with pytest.raises(ValueError, match="MYSQL_PASSWORD"):
         load_connection_config({"MYSQL_USER": "u", "MYSQL_DATABASE": "app"})
+
+
+def test_dedupes_allowlist_preserving_order():
+    cfg = load_connection_config(
+        {
+            "MYSQL_USER": "reader",
+            "MYSQL_PASSWORD": "secret",
+            "MYSQL_DATABASE": "app,billing,app",
+        }
+    )
+    assert cfg.allowlist == ("app", "billing")
