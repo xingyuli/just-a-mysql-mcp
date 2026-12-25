@@ -4,6 +4,12 @@ Browse MySQL schema and run **read-only** SQL from your AI agent.
 
 > **Read-only by design.** Tools never INSERT / UPDATE / DELETE / DDL. An agent writing to the wrong table or environment can cause production-level incidents. Just because we can doesn't mean we should. Prefer a MySQL account that is itself read-only.
 
+## Writes and cross-connection queries
+
+This server stays the simple, read-only choice: one process, an allowlist, no writes.
+
+[DuckDB MCP](https://github.com/xingyuli/just-a-duckdb-mcp) is the shared local service for saved MySQL connections, SQL across those connections, and writes you approve in its Web UI. It takes more setup.
+
 ## What it does
 
 - **Database scope** — Allowlist + Default Database for this process
